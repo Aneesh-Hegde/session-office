@@ -33,6 +33,7 @@ import { firstBranch, leaders, mergeCommands } from '../public/merge.js';
 import { besideSpot, inOffice, nearest, officeSpots, roomOf, within } from '../public/world.js';
 import { changedPart, paint, parseHunks, rowsOf } from '../public/diff.js';
 import { changes, clutterOf, compact, fromLog, laneOf, longestWait, syncList } from '../public/life.js';
+import { createCancel, createRecall, prompts, remember } from '../public/recall.js';
 import { rackSlot, sizeOf, toneOf } from '../public/disks.js';
 
 const make = (name) => new Office({ dataDir: path.join(env.root, name), bin });
@@ -79,6 +80,38 @@ test('a session that waits without saying why still asks', async () => {
   await o.poll();
   assert.equal(worker(o, sid(2)).waitingFor, 'input needed');
   assert.equal(worker(o, sid(1)).waitingFor, null);
+});
+
+test('earlier messages come back with the arrows and ctrl+c clears or stops', () => {
+  const at = Date.now(), said = (kind, text, n) => ({ kind, text, at: at - 1000 * n });
+  const entries = [said('you', 'one', 9), said('text', 'answer', 8), said('command', '/compact', 7), said('you', 'two', 6), said('you', 'two', 5)];
+  const box = { value: 'draft', selectionStart: 0, selectionEnd: 0, setSelectionRange(a, b) { [this.selectionStart, this.selectionEnd] = [a, b]; } };
+  const key = (k, more) => ({ key: k, target: box, preventDefault() {}, stopPropagation() {}, ...more });
+  assert.deepEqual(prompts('r1', entries), ['one', '/compact', 'two']);
+  const recall = createRecall({ box, past: () => prompts('r1', entries), changed() {} });
+  const seen = (k) => (recall(key(k)), box.value);
+  box.value = '';
+  assert.deepEqual(['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown'].map(seen), ['two', '/compact', 'one', 'one', '/compact', 'two', '', '']);
+  assert.ok(!recall(key('ArrowUp', { shiftKey: true })));
+  let w = { status: 'busy' }, stops = 0;
+  const said2 = [], cancel = createCancel({ id: 'r1', box, worker: () => w, changed() {}, stop: () => stops++, notice: (t) => said2.push(t) });
+  const c = () => cancel(key('c', { ctrlKey: true }));
+  globalThis.getSelection ||= () => '';
+  box.value = 'half a thought';
+  box.selectionStart = box.selectionEnd = 0;
+  c();
+  assert.deepEqual([box.value, stops, prompts('r1', entries).at(-1)], ['', 0, 'half a thought']);
+  c();
+  c();
+  assert.equal(stops, 1, 'a second press does not send a second Escape');
+  w = { status: 'waiting', waitingFor: 'permission prompt' };
+  c();
+  w = { status: 'idle' };
+  c();
+  assert.deepEqual([stops, said2.length], [1, 2]);
+  assert.ok(!cancel(key('c', { metaKey: true })));
+  remember('r1', 'two');
+  assert.equal(prompts('r1', [...entries, { kind: 'you', text: 'two', at: Date.now() + 1000 }]).filter((t) => t === 'two').length, 2);
 });
 
 test('answers only reach the question that was shown', async () => {

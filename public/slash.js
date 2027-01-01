@@ -100,7 +100,7 @@ export function createSlash({ id, box, send, changed }) {
   }
 
   box.addEventListener('blur', hide);
-  return { menu, draw, key(e) {
+  return { menu, draw, hide, key(e) {
     if (menu.hidden || e.isComposing) return false;
     if (e.key === 'Escape') {
       closed = box.value;

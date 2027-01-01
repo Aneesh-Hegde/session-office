@@ -3,6 +3,7 @@ import { markdown } from './markdown.js';
 import { patches } from './diff.js';
 import { createPictures, hasPictures } from './pictures.js';
 import { createSlash } from './slash.js';
+import { createCancel, createRecall, prompts, remember } from './recall.js';
 import { portrait } from './sprites.js';
 
 const LINES = 4;
@@ -195,6 +196,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
           const { ids, clear } = await pics.upload();
           const w = await api('tasks', { sessionId: id, prompt, permission: permission.value, pictures: ids });
           clear();
+          remember(id, prompt);
           drafts.delete(id);
           box.value = '';
           onSent(id);
@@ -224,8 +226,14 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
       changed();
       slash.draw();
     };
+    const edited = () => {
+      changed();
+      slash.hide();
+    };
+    const cancel = createCancel({ id, box, worker, changed: edited, notice, stop: () => attempt(`workers/${id}/stop`) });
+    const recall = createRecall({ box, past: () => prompts(id, out?.entries), changed: edited });
     box.onkeydown = (e) => {
-      if (slash.key(e)) return;
+      if (cancel(e) || slash.key(e) || recall(e)) return;
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         form.requestSubmit(go);
@@ -438,7 +446,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
       go.disabled = blocked || sending;
       go.textContent = sending ? 'Sending' : 'Send';
       box.readOnly = sending;
-      box.placeholder = w?.waitingFor ? 'Answer the question above first' : blocked ? 'You can send the next message when this is done' : 'Type a message. Enter sends, / shows commands, Esc stops typing';
+      box.placeholder = w?.waitingFor ? 'Answer the question above first' : blocked ? 'You can send the next message when this is done' : 'Type a message. Enter sends, ↑ brings back old ones, / shows commands';
       permission.hidden = typed;
       const model = out?.model?.replace(/^claude-/, '').replace(/-(\d+)-(\d+).*$/, ' $1.$2');
       const info = [model, typed && MODES[out?.mode]].filter(Boolean).join(', ');
@@ -459,6 +467,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
     setTimeout(() => alive() && (grow(), reading || box.focus()));
     return { nodes: [h('div', { class: 'chat' }, rail, talk)], refresh, keys: {
       type: () => box.focus(),
+      cancel,
       scroll(to) {
         const page = log.clientHeight / 2;
         if (to === 'top') log.scrollTop = 0;
