@@ -3,7 +3,7 @@ import { h, api, ago, dialog, folder } from './ui.js';
 import { markdown } from './markdown.js';
 import { portrait } from './sprites.js';
 import { diffTable, parseHunks, patches } from './diff.js';
-import { byUrgency, details, gallery, savedPermission, shortPath, STATUS, statusOf, summary, wanted } from './chat.js';
+import { byUrgency, details, gallery, savedPermission, shortPath, STATUS, statusOf, summary, waitsFor, wanted } from './chat.js';
 import { firstBranch, firstMessage, leaders, mergeCommands } from './merge.js';
 
 const SPECIAL = /^(AskUserQuestion|ExitPlanMode|EnterPlanMode|Agent|Task|Workflow)$/;
@@ -49,6 +49,7 @@ export function createTablet({ state, notice, actions, openChat }) {
     async function read(sid) {
       const had = outs.get(sid);
       const o = await api(`output/${sid}?bytes=1048576&seen=${had?.size ?? -1}`).catch(() => null);
+      if (!o && !outs.has(sid)) return outs.set(sid, null), true;
       if (!o || o.same) return false;
       outs.set(sid, o);
       return true;
@@ -91,7 +92,7 @@ export function createTablet({ state, notice, actions, openChat }) {
     const who = (w, note, ...right) => h('header', {}, portrait(w.id, 3), h('div', {}, h('strong', {}, w.name), h('span', {}, note)), ...right);
 
     function approval(w) {
-      const tool = toolOf(w), simple = w.waitingFor === 'permission prompt' && tool && !SPECIAL.test(tool.name), screen = w.waitingFor === 'dialog open';
+      const tool = toolOf(w), why = waitsFor(w, toolsOf(w), outs.has(w.id)), simple = w.waitingFor === 'permission prompt' && tool && !SPECIAL.test(tool.name), screen = w.waitingFor === 'dialog open';
       const answer = (choice) => async () => {
         for (const b of el.querySelectorAll('button')) b.disabled = true;
         if (await attempt(`workers/${w.id}/answer`, { toolId: tool.id, choice })) notice(choice === 'yes' ? `Allowed for ${w.name}.` : `Refused for ${w.name}.`);
@@ -101,7 +102,7 @@ export function createTablet({ state, notice, actions, openChat }) {
       };
       const tab = btn('Show tab', () => attempt(`workers/${w.id}/show`));
       const el = h('article', { class: 'card' }, who(w, `in ${folder(w.cwd)}`),
-        simple ? [h('p', {}, `Wants to use `, h('b', {}, tool.name.replace(/^mcp__/, ''))), h('pre', {}, summary(tool.name, tool.input)), h('div', { class: 'more-of' }, details(tool.name, tool.input))] : h('p', {}, w.waitingFor === 'permission prompt' ? 'Needs a permission that has to be given in its terminal tab.' : screen ? 'Has a Claude Code screen open in its terminal tab. Choose there, or close it.' : 'Is asking you something. Answer it in its terminal tab.'), !simple && !screen && wanted(toolsOf(w)),
+        simple ? [h('p', {}, `Wants to use `, h('b', {}, tool.name.replace(/^mcp__/, ''))), h('pre', {}, summary(tool.name, tool.input)), h('div', { class: 'more-of' }, details(tool.name, tool.input))] : h('p', {}, screen ? 'Has a Claude Code screen open in its terminal tab. Choose there, or close it.' : why[0].toUpperCase() + why.slice(1)), !simple && !screen && toolsOf(w).map((t) => [wanted(t), h('div', { class: 'more-of' }, details(t.name, t.input))]),
         h('footer', {}, simple && btn('Allow once (y)', answer('yes'), 'main'), simple && btn('Refuse (x)', answer('no')), tab, screen && btn('Close it', async (e) => {
           const b = e.currentTarget;
           b.disabled = true;
@@ -124,7 +125,7 @@ export function createTablet({ state, notice, actions, openChat }) {
         show() {
           let key = '';
           const draw = () => {
-            const k = JSON.stringify(asking().map((w) => [w.id, w.waitingFor, toolsOf(w).map((t) => t.id)]));
+            const k = JSON.stringify(asking().map((w) => [w.id, w.waitingFor, outs.has(w.id), toolsOf(w).map((t) => t.id)]));
             if (k === key) return;
             key = k;
             deal(asking().map(approval), empty('Nothing to approve', 'When a session needs a permission, it shows up here.'));
@@ -308,7 +309,7 @@ export function createTablet({ state, notice, actions, openChat }) {
       area.append(pics.tray, h('div', { class: 'write' }, box, ...pics.button, btn('Send', send, 'main')));
       foot.replaceChildren(quick, area);
       const draw = () => {
-        const w = state.byId.get(sid), o = outs.get(sid), k = JSON.stringify([o?.size, w?.status, w?.waitingFor, w?.activity, w?.report?.at, state.replies, toolsOf({ id: sid }).map((t) => t.id)]);
+        const w = state.byId.get(sid), o = outs.get(sid), k = JSON.stringify([outs.has(sid), o?.size, w?.status, w?.waitingFor, w?.activity, w?.report?.at, state.replies, toolsOf({ id: sid }).map((t) => t.id)]);
         if (k === key) return;
         key = k;
         foot.hidden = !!w?.waitingFor;

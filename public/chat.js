@@ -74,13 +74,26 @@ export const shortPath = (cwd) => (file) => (cwd && file.startsWith(`${cwd}/`) ?
 export function summary(name, input = {}) {
   if (name === 'Bash') return input.command || '';
   if (name === 'AskUserQuestion') return (input.questions || []).map((q) => q.question).join('\n');
+  if (name === 'ExitPlanMode' && input.plan) return input.plan;
   if (input.file_path || input.notebook_path) return input.file_path || input.notebook_path;
   const main = input.pattern || input.query || input.url || input.skill || input.description;
   if (typeof main === 'string') return main;
   return Object.keys(input).length ? JSON.stringify(input) : '';
 }
 
-export const wanted = (tools) => tools.map((t) => h('pre', {}, `${t.name.replace(/^mcp__/, '')}: ${summary(t.name, t.input)}`));
+const NAMES = { AskUserQuestion: '', ExitPlanMode: 'Plan' };
+const questions = (input) => (input.questions || []).map((q) => [q.question, ...(q.options || []).map((o, i) => `  ${i + 1}. ${o.label}${o.description ? `: ${o.description}` : ''}`)].join('\n')).join('\n\n');
+export function wanted(t) {
+  const name = NAMES[t.name] ?? t.name.replace(/^mcp__/, ''), text = (t.name === 'AskUserQuestion' && questions(t.input || {})) || summary(t.name, t.input);
+  return h('pre', {}, name && h('b', {}, name), name && text && (text.includes('\n') ? '\n' : '  '), text);
+}
+
+export function waitsFor(w, tools, loaded) {
+  if (!loaded) return 'is waiting for you. Reading what it wants…';
+  if (w.waitingFor === 'permission prompt') return 'needs a permission that has to be given in its terminal tab.';
+  if (!tools.length) return 'is asking you something. The question can only be seen in its terminal tab until you answer it.';
+  return `${tools.some((t) => t.name === 'AskUserQuestion') ? 'is asking you something' : 'is waiting for you before it goes on'}. Answer it in its terminal tab.`;
+}
 
 export function details(name, input = {}) {
   const mark = (sign, s) => String(s).split('\n').map((l) => `${sign} ${l}`).join('\n');
@@ -123,7 +136,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
       if (document.activeElement !== kind) kind.value = state.sessions.find((s) => s.id === id)?.category || 'Other';
     };
     const error = h('p', { class: 'error', role: 'alert', hidden: true });
-    let out = null, size = -1, bytes = 4194304, keys = new Set(), calls = new Map(), reads = null, expandAll = false, sending = false, pid = 0;
+    let out = null, size = -1, bytes = 4194304, keys = new Set(), calls = new Map(), reads = null, expandAll = false, sending = false, tried = false, pid = 0;
     let railKey = '', topKey = '', askKey = '', askedAt = 0, replies = {};
     const worker = () => state.byId.get(id);
     const attempt = async (path, data = {}) => {
@@ -313,6 +326,10 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
         refresh();
       } catch (e) {
         if (alive() && size === -1) log.replaceChildren(h('p', { class: 'hint' }, worker()?.status === 'busy' ? 'Getting started…' : e.message));
+        if (alive() && !tried) {
+          tried = true;
+          refresh();
+        }
       }
     }
 
@@ -349,7 +366,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
       const tool = pending.length === 1 ? pending[0] : null;
       const r = w?.report;
       const denied = r?.denied?.length;
-      const key = JSON.stringify([w?.waitingFor, pending.map((t) => t.id), r?.at, denied]);
+      const key = JSON.stringify([w?.waitingFor, !!out, pending.map((t) => t.id), r?.at, denied, tried]);
       if (key === askKey) return;
       askKey = key;
       askedAt = Date.now();
@@ -374,7 +391,7 @@ export function createChat({ actions, state, notice, openChat, openHire, close, 
           await attempt(`workers/${id}/stop`);
           setTimeout(() => (b.disabled = false), 2500);
         }))];
-        else body = [h('strong', {}, w.waitingFor === 'permission prompt' ? 'This session needs a permission that has to be given in its terminal tab.' : pending.length ? 'This session is asking you something. Answer it in its terminal tab.' : 'This session is asking you something. The question can only be seen in its terminal tab until you answer it.'), ...wanted(pending), h('div', { class: 'actions' }, tab)];
+        else body = [h('strong', {}, `This session ${waitsFor(w, pending, out || tried)}`), ...pending.map(wanted), h('div', { class: 'actions' }, tab)];
       } else if (r?.reminder) {
         body = [h('strong', {}, `Reminder: ${r.text}`)];
       } else if (r && (!r.ok || denied) && w.source === 'office') {

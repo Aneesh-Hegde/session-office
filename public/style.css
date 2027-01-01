@@ -303,10 +303,11 @@ details > div { padding: 4px 12px 14px; }
 .paper .plus { color: #14764f; }
 .paper .minus { color: #a81f39; }
 .working { margin: 0; padding: 6px 20px; color: var(--gold); display: flex; gap: 14px; justify-content: space-between; }
-.ask { margin: 6px 20px; padding: 12px 14px; border: 1px solid var(--gold); max-height: 45vh; overflow-y: auto; flex: none; }
+.ask { margin: 6px 20px; padding: 12px 14px; border: 1px solid var(--gold); max-height: 45vh; overflow-y: auto; flex: none; scrollbar-color: #4a6b5c transparent; }
 .ask strong { display: block; color: #fff; }
 .ask pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; color: var(--soft); }
-.ask .actions { margin-top: 12px; }
+.ask pre b { color: var(--ink); }
+.ask .actions { position: sticky; bottom: -12px; margin: 2px -14px -12px; padding: 10px 14px 12px; background: #0a1511; }
 .talk .error { padding: 6px 20px; }
 .talk form { display: flex; gap: 10px; align-items: flex-start; background: none; margin: 6px 20px 0; padding: 8px 0; border-top: 1px solid #3d6556; border-bottom: 1px solid #3d6556; }
 .talk form:focus-within { border-color: var(--gold); }
@@ -644,6 +645,7 @@ button.line:hover { background: #eef2e9; }
   .slab nav { max-height: 24vh; }
   .slab .bar { flex-wrap: wrap; }
   .two { grid-template-columns: 1fr; }
+  .feed .card pre { max-height: 20vh; }
 }
 
 .patch { overflow-x: auto; margin: 2px 0 10px; border-radius: 4px; background: #0c1a15; color: #e0e8d7; font: 13px/1.45 ui-monospace, Menlo, monospace; }
