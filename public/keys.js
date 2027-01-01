@@ -4,9 +4,9 @@ import { byUrgency, STATUS, statusOf } from './chat.js';
 const HELP = [
   ['Anywhere', [['f', 'All features'], ['t', 'Your tablet: approvals, replies, merge desk (g then a in a conversation)'], ['1 to 9', 'Open the session with that number'], ['0', 'Today: what broke, what is done, what is left'], ['b', 'The bug bounty, in a big view'], ['g then f', 'The error feed on your computer'], ['n / N', 'Next or previous session that needs you'], ['Space or /', 'Search all sessions'], ['g then m, s, l', 'Meeting room, server room, work log'], ['g then n, p', 'New session, people'], ['g then 1, 2, 3', 'Frontend, security and PR review heads'], ['g then o', 'Org chart: leads and their reviews'], ['g then u', 'Sync up: everyone reports in the meeting room'], ['g then r, c, e', 'Pull requests, schedule, wrap up the day'], ['g then w, j', 'Terminal tabs, music'], ['g then i', 'Your iPhone, and keeping this computer awake'], ['g then b', 'Send one task to several'], ['p', 'Start or stop the radio'], ['m then a letter', 'Mark the open session'], ["' then the letter", 'Go to that mark'], ['Esc', 'Stop typing, then close'], ['?', 'Show these keys']]],
   ['On the floor', [['h j k l', 'Walk'], ['e', 'Use the closest thing: a person, the newspaper, your computer, the backlog, a rack, the dog…'], ['X', 'Layoff or PIP for whoever is closest']]],
-  ['In a conversation', [['i', 'Type a message'], ['/', 'While typing: Claude Code commands. Tab fills one in, Enter runs it'], ['j / k', 'Scroll'], ['Ctrl+d / Ctrl+u', 'Scroll half a page'], ['g g / G', 'Go to the top or bottom'], ['J / K', 'Next or previous session in the list'], ['y / x', 'Allow or refuse a permission'], ['r', 'Mark the answer as read'], ['c', 'Catch me up'], ['X', 'Layoff or PIP'], ['o', 'Expand or collapse everything'], ['t', 'Show the terminal tab']]],
+  ['In a conversation', [['i', 'Type a message'], ['↑ / ↓', 'While typing: your earlier messages, and back'], ['Ctrl+c', 'Clear what you typed, or stop the work if the box is empty'], ['/', 'While typing: Claude Code commands. Tab fills one in, Enter runs it'], ['j / k', 'Scroll'], ['Ctrl+d / Ctrl+u', 'Scroll half a page'], ['g g / G', 'Go to the top or bottom'], ['J / K', 'Next or previous session in the list'], ['y / x', 'Allow or refuse a permission'], ['r', 'Mark the answer as read'], ['c', 'Catch me up'], ['X', 'Layoff or PIP'], ['o', 'Expand or collapse everything'], ['t', 'Show the terminal tab']]],
   ['In the picture editor', [['d a b t', 'Draw, arrow, box, text'], ['x', 'Cover something private'], ['c, then Enter', 'Crop'], ['r', 'Rotate'], ['u / U', 'Undo or redo'], ['i', 'Write the message. Enter sends'], ['Esc', 'Back to the message, pictures kept']]],
-  ['On the tablet', [['j / k', 'Next or previous card'], ['y / x', 'Allow or refuse'], ['1 to 9', 'Send that quick reply'], ['r', 'Mark as read'], ['i', 'Write a message'], ['Esc', 'Stop typing, then put it away']]],
+  ['On the tablet', [['j / k', 'Next or previous card'], ['y / x', 'Allow or refuse'], ['1 to 9', 'Send that quick reply'], ['r', 'Mark as read'], ['i', 'Write a message'], ['↑ / ↓', 'While typing: your earlier messages'], ['Ctrl+c', 'Clear what you typed, or stop the work'], ['Esc', 'Stop typing, then put it away']]],
   ['In a list', [['j / k', 'Move'], ['Enter', 'Open']]],
 ];
 const TYPING = /^(INPUT|TEXTAREA|SELECT)$/;
@@ -109,6 +109,7 @@ export function createKeys({ state, panels, notice, numbers, walk, stopWalking, 
     if (typing || e.metaKey || e.altKey) return;
     const chat = panels.current() === 'chat' ? panels.keys() : null;
     if (e.ctrlKey) {
+      if (chat?.cancel(e)) return;
       if (chat && (e.key === 'd' || e.key === 'u')) {
         e.preventDefault();
         chat.scroll(e.key === 'd' ? 'halfdown' : 'halfup');

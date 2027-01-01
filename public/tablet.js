@@ -4,6 +4,7 @@ import { markdown } from './markdown.js';
 import { portrait } from './sprites.js';
 import { diffTable, parseHunks, patches } from './diff.js';
 import { byUrgency, details, gallery, savedPermission, shortPath, STATUS, statusOf, summary, waitsFor, wanted } from './chat.js';
+import { createCancel, createRecall, prompts, remember } from './recall.js';
 import { firstBranch, firstMessage, leaders, mergeCommands } from './merge.js';
 
 const SPECIAL = /^(AskUserQuestion|ExitPlanMode|EnterPlanMode|Agent|Task|Workflow)$/;
@@ -29,7 +30,7 @@ export function createTablet({ state, notice, actions, openChat }) {
     if (d?.open) return live.go(channel, id);
     const side = h('nav', { 'aria-label': 'Channels' }), title = h('header', { class: 'bar' }), body = h('div', { class: 'feed', tabindex: -1 }), foot = h('div', { class: 'compose' });
     const outs = new Map(), sent = new Set();
-    let now = { channel, id }, token = 0, at = 0, cards = [], shownAt = 0, shownKey = '', sideKey = '', merging = [], refresh = () => {};
+    let now = { channel, id }, token = 0, at = 0, cards = [], shownAt = 0, shownKey = '', sideKey = '', merging = [], halt = null, refresh = () => {};
     const talk = (sid) => {
       d.close();
       openChat(sid);
@@ -290,6 +291,7 @@ export function createTablet({ state, notice, actions, openChat }) {
         try {
           const { ids, clear } = await pics.upload();
           if (await say(sid, text, ids)) {
+            remember(sid, text);
             box.value = '';
             clear();
           }
@@ -299,7 +301,11 @@ export function createTablet({ state, notice, actions, openChat }) {
         box.disabled = false;
         box.focus();
       };
+      const cancel = createCancel({ id: sid, box, worker: () => state.byId.get(sid), changed() {}, notice, stop: () => attempt(`workers/${sid}/stop`) });
+      const recall = createRecall({ box, past: () => prompts(sid, outs.get(sid)?.entries), changed() {} });
+      halt = cancel;
       box.onkeydown = (e) => {
+        if (cancel(e) || recall(e)) return;
         if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
         e.preventDefault();
         send();
@@ -409,6 +415,7 @@ export function createTablet({ state, notice, actions, openChat }) {
         e.preventDefault();
         return body.focus();
       }
+      if (!typing && now.channel === 'dm' && halt?.(e)) return;
       if (typing || e.metaKey || e.ctrlKey || e.altKey || e.repeat && !/[jk]/.test(e.key)) return;
       const card = cards[at], k = e.key;
       if (k === 'j' || k === 'k') {
