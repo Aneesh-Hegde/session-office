@@ -1,0 +1,5 @@
+{
+  "name": "pretend-to-work-inc",
+  "owner": { "name": "Aneesh-Hegde" },
+  "plugins": [{ "name": "session-office", "source": "./", "description": "A pixel office for your Claude Code sessions. Type /office to open it." }]
+}

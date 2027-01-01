@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretend To Work Inc.</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="office" tabindex="0" aria-label="Office floor. Press question mark to see all keys. The Staff button lists everyone."></canvas>
+<div id="strip" aria-label="Working or waiting for you"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="tip" hidden></div>
+<div id="peek" aria-hidden="true" hidden></div>
+<div id="notice" role="status" hidden></div>
+<div id="stale" role="alert" hidden>The office code was updated. To use the new version, type <code>/office restart</code> in Claude Code, or press Ctrl+C in its terminal and run <code>npm start</code>.</div>
+<div id="fresh" role="alert" hidden>The office has new features. <button class="btn" type="button">Refresh now</button></div>
+<section id="stage" tabindex="-1" aria-label="Sync up" hidden></section>
+<nav id="bar">
+  <div id="me"></div>
+  <button data-open="menu">All features</button>
+  <button id="tablet">Tablet</button>
+  <button id="find">Search</button>
+  <button data-open="today">Today</button>
+  <button id="sync">Sync up</button>
+  <button data-open="hire">New session</button>
+  <button data-open="staff">Staff</button>
+  <button data-open="org">Org chart</button>
+  <button data-open="board">Meeting room</button>
+  <button data-open="prs">PRs</button>
+  <button data-open="archive">Server room</button>
+  <button data-open="tabs">Tabs</button>
+  <button data-open="music">Music</button>
+  <button id="notify">Notify me</button>
+  <button id="keys" aria-label="Show keys">?</button>
+</nav>
+<aside id="panel" hidden></aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

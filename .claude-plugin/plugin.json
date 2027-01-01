@@ -1,0 +1,5 @@
+{
+  "name": "session-office",
+  "version": "0.3.0",
+  "description": "A pixel office for your Claude Code sessions. Type /office to open it."
+}

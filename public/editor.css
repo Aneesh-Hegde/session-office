@@ -1,0 +1,29 @@
+.tray { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 0 2px; }
+.tiny { position: relative; flex: none; }
+.tiny > button:first-child { display: block; padding: 0; border: 2px solid #548a76; border-radius: 6px; overflow: hidden; background: #0c1a15; }
+.tiny > button:first-child:hover, .tiny > button[aria-current] { border-color: var(--gold); }
+.tiny canvas { display: block; pointer-events: none; }
+.tiny .off { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--surface-deep); font: 700 15px/1 system-ui, sans-serif; }
+.tiny .off:hover { background: var(--red); }
+.dropping { outline: 3px dashed var(--gold); outline-offset: -6px; }
+dialog.editor { width: min(1280px, 96vw); height: 94vh; max-height: none; margin: auto; padding: 0; overflow: hidden; }
+dialog.editor:focus-visible { outline: none; }
+.retouch { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; }
+.retouch header, .retouch .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.retouch header { gap: 6px 14px; }
+.retouch .group.end { margin-left: auto; }
+.retouch [hidden] { display: none; }
+.retouch .btn { padding: 7px 12px; }
+.retouch .btn[aria-pressed=true] { background: var(--ink); color: var(--surface-deep); }
+.swatch, .width { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid var(--surface); }
+.swatch { background: var(--c); box-shadow: 0 0 0 1px #6f8a7d; }
+.swatch[aria-pressed=true], .width[aria-pressed=true] { box-shadow: 0 0 0 2px var(--gold); }
+.width { display: grid; place-items: center; background: var(--surface-up); }
+.width i { width: 14px; border-radius: 6px; background: var(--ink); }
+.stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--surface-deep); border-radius: 8px; }
+.stage canvas { touch-action: none; cursor: crosshair; }
+.stage[data-tool=text] canvas { cursor: text; }
+.on-picture, .on-picture:focus { position: absolute; width: auto; min-width: 60px; field-sizing: content; padding: 0; border: 0; border-radius: 2px; outline: 2px dashed var(--gold); outline-offset: 3px; background: rgba(8, 18, 14, .45); font-weight: 700; font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif; line-height: 1.2; }
+.retouch .strip { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 0; overflow-x: auto; scrollbar-color: #4a6b5c transparent; }
+.retouch .caption { display: flex; align-items: center; gap: 10px; }
+.retouch .caption textarea { flex: 1; min-height: 40px; max-height: 120px; resize: none; field-sizing: content; }

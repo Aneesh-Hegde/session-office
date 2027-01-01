@@ -1,0 +1,13 @@
+{
+  "name": "session-office",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "office": "bin/office.js" },
+  "scripts": {
+    "setup": "node bin/office.js setup",
+    "start": "node server.js",
+    "test": "node --test --test-timeout=20000 test/office.test.js"
+  }
+}

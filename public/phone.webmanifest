@@ -1,0 +1,1 @@
+{ "name": "Pretend To Work Inc.", "short_name": "Office", "start_url": "/", "display": "standalone", "background_color": "#10211b", "theme_color": "#10211b", "icons": [{ "src": "phone.png", "sizes": "180x180", "type": "image/png" }] }
